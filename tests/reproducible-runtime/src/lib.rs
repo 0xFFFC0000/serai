@@ -41,7 +41,6 @@ pub fn reproducibly_builds() {
       Command::new("docker")
         .current_dir(&path)
         .arg("build")
-        .arg("--quiet")
         .arg("--no-cache")
         .arg("--file=./orchestration/runtime/Dockerfile")
         .arg("--tag")
