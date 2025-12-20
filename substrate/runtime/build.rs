@@ -35,19 +35,20 @@ fn main() {
 
   let target_dir = PathBuf::from(env::var("OUT_DIR").unwrap()).join("target");
 
-  let cargo_command = || {
-    let cargo = env::var("CARGO").unwrap();
-    let mut command = Command::new(&cargo);
+  let env_command = |bin| {
+    let mut command = Command::new(bin);
     command
       .current_dir(env::var("CARGO_MANIFEST_DIR").unwrap())
       .env_clear()
       .env("PATH", env::var("PATH").unwrap())
-      .env("CARGO", cargo)
+      .env("CARGO", env::var("CARGO").unwrap())
       .env("RUSTC", env::var("RUSTC").unwrap())
       .env("RUSTFLAGS", &rustflags)
       .env("CARGO_TARGET_DIR", &target_dir);
     command
   };
+  let rustc_command = || env_command(env::var("RUSTC").unwrap());
+  let cargo_command = || env_command(env::var("CARGO").unwrap());
 
   let workspace = {
     let workspace = cargo_command()
@@ -68,6 +69,26 @@ fn main() {
   // TODO: Re-run anytime `Cargo.lock` or specifically the `src` folders change
   println!("cargo::rerun-if-changed={}", workspace.display());
 
+  let mut has_std = false;
+  let mut has_src = false;
+  // Check we have `core`, `alloc` either via a pre-compiled `std` or via `rust-src`
+  {
+    let output = rustc_command().arg("--print").arg("sysroot").output().unwrap();
+    assert!(output.status.success());
+    let sysroot = PathBuf::from(String::from_utf8(output.stdout).unwrap().trim());
+
+    let components = {
+      let mut intermediary = sysroot;
+      intermediary.extend(["lib", "rustlib", "components"]);
+      intermediary
+    };
+    for component in fs::read_to_string(components).unwrap().lines() {
+      has_std |= component == "rust-std-wasm32v1-none";
+      has_src |= component == "rust-src";
+    }
+    assert!(has_std | has_src, "`core` and `alloc` are needed to compile the `serai-runtime`");
+  }
+
   let mut command = cargo_command();
   command
     .arg("rustc")
@@ -78,6 +99,15 @@ fn main() {
     .arg("--crate-type")
     .arg("cdylib")
     .arg("--no-default-features");
+  // If we do not have `std` but we do have the `src`, add the commands to build `core`, `alloc`
+  if (!has_std) && has_src {
+    command
+      // This is necessary to use `-Z build-std` on stable
+      // TODO: Remove with the accomplishment of
+      // https://github.com/rust-lang/rust-project-goals/issues/274
+      .env("RUSTC_BOOTSTRAP", "1")
+      .arg("-Zbuild-std=core,alloc");
+  }
   if release {
     command.arg("--release");
   }
