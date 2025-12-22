@@ -53,7 +53,7 @@ runs:
         #
         # We accomplish both of these goals with the methodology from
         # [this comment](https://github.com/lima-vm/lima/pull/3173#issuecomment-2623130310).
-        QEMU_SYSTEM_AARCH64: "qemu-system-aarch64 -machine virt -cpu max,pmu=off,sve=off,sme=off,pauth=off"
+        QEMU_SYSTEM_AARCH64: "qemu-system-aarch64 -machine virt -cpu max,pmu=off,sve=on,sve128=on,sme=off,pauth=off"
       with:
         set-host: true
 
