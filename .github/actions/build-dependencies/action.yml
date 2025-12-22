@@ -91,6 +91,6 @@ runs:
       run: |
         # These tweak the amount of iterations performed as approprtiate for GitHub's CI
         echo 'GITHUB_CI=true' >> "$GITHUB_ENV"
-        echo 'RUSTFLAGS="$RUSTFLAGS --cfg github_ci"' >> "$GITHUB_ENV"
+        echo "RUSTFLAGS=\"$RUSTFLAGS --cfg github_ci\"" >> "$GITHUB_ENV"
         # We always appreciate backtraces in the CI
         echo 'RUST_BACKTRACE=1' >> "$GITHUB_ENV"
