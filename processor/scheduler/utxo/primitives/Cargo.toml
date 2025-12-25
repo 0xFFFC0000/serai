@@ -25,3 +25,6 @@ serai-primitives = { path = "../../../../substrate/primitives", default-features
 primitives = { package = "serai-processor-primitives", path = "../../../primitives" }
 scanner = { package = "serai-processor-scanner", path = "../../../scanner" }
 scheduler-primitives = { package = "serai-processor-scheduler-primitives", path = "../../primitives" }
+
+[dev-dependencies]
+rand_core = { version = "0.6", features = ["std"] }
